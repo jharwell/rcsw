@@ -79,7 +79,7 @@ Build Targets
      stdlib from the selected compiler. To also strip stdlib, pass
      ``LIBRA_NOSTDLIB`` (see :ref:`LIBRA docs <libra:main>`); this
      restricts which modules are usable. See
-     :ref:`library/platforms` for the full breakdown.
+     :ref:`platforms` for the full breakdown.
 
 
 .. cmake:variable:: RCSW_CONFIG_LIBTYPE

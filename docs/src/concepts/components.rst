@@ -90,7 +90,7 @@ other link-time dependencies are:
    either library on its own; link them together, or use a monolithic or
    static build.
 
-:ref:`library/platforms` lists which components exist on each platform.
+:ref:`platforms` lists which components exist on each platform.
 
 Static and shared builds
 ========================

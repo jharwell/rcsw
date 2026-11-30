@@ -102,11 +102,9 @@ neighbouring memory.
 Layout & Alignment
 ==================
 
-Many RCSW data structures can run entirely out of memory you provide
-(:c:macro:`RCSW_NOALLOC_HANDLE`, :c:macro:`RCSW_NOALLOC_DATA`,
-:c:macro:`RCSW_NOALLOC_META`). This page explains how RCSW lays out that
-memory, and what it guarantees about alignment, so the same code is correct on
-x86, ARM, RISC-V and smaller embedded targets.
+How RCSW lays out caller-provided memory, and what it guarantees about
+alignment, so the same code is correct on x86, ARM, RISC-V and smaller embedded
+targets.
 
 The short version:
 
