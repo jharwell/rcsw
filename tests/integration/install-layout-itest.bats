@@ -65,3 +65,17 @@ setup() {
   [ ${#hits[@]} -eq 0 ] ||
     fail "$(printf 'references a build-machine path: %s\n' "${hits[@]}")"
 }
+
+@test "installed headers do not declare RCSW_LOCAL symbols" {
+  # Public headers under include/ must only expose public API symbols;
+  # RCSW_LOCAL should only appear where the macro itself is defined.
+  local hits=() f
+  while IFS= read -r f; do
+    case "${f}" in
+      */rcsw/core/compilers.h) continue ;;
+    esac
+    hits+=("${f}")
+  done < <(grep -rlw -- "RCSW_LOCAL" "${RCSW_PREFIX}/include/rcsw" 2>/dev/null)
+  [ ${#hits[@]} -eq 0 ] ||
+    fail "$(printf 'installed header contains RCSW_LOCAL: %s\n' "${hits[@]}")"
+}

@@ -18,10 +18,15 @@
 
 #define RCSW_ER_MODNAME RCSW_ER_MODNAME_BUILDER("rcsw", "ds", "bstree")
 #define RCSW_ER_MODID LOG4CL_DS_BSTREE
+#include "ds/allocm_internal.h"
+#include "ds/bstree_internal.h"
+#include "ds/bstree_node_internal.h"
+#include "ds/inttree_internal.h"
 #include "ds/inttree_node.h"
+#include "ds/ostree_internal.h"
 #include "ds/ostree_node.h"
+#include "ds/rbtree_internal.h"
 #include "rcsw/core/alloc.h"
-#include "rcsw/ds/bstree_node.h"
 #include "rcsw/ds/inttree.h"
 #include "rcsw/ds/rbtree.h"
 #include "rcsw/er/client.h"

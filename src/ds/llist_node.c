@@ -13,6 +13,7 @@
 
 #define RCSW_ER_MODNAME RCSW_ER_MODNAME_BUILDER("rcsw", "ds", "llist")
 #define RCSW_ER_MODID LOG4CL_DS_LLIST
+#include "ds/allocm_internal.h"
 #include "rcsw/core/alloc.h"
 #include "rcsw/core/fpc.h"
 #include "rcsw/ds/allocm.h"

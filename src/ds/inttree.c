@@ -14,6 +14,8 @@
 #include <limits.h>
 #include <string.h>
 
+#include "ds/bstree_internal.h"
+#include "ds/inttree_internal.h"
 #include "ds/inttree_node.h"
 #include "rcsw/core/fpc.h"
 #include "rcsw/er/client.h"

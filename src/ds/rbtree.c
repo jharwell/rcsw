@@ -11,9 +11,10 @@
  ******************************************************************************/
 #include "rcsw/ds/rbtree.h"
 
+#include "ds/bstree_node_internal.h"
+#include "ds/rbtree_internal.h"
 #include "rcsw/core/fpc.h"
 #include "rcsw/ds/bstree.h"
-#include "rcsw/ds/bstree_node.h"
 #include "rcsw/er/client.h"
 
 /*******************************************************************************

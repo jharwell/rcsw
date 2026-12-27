@@ -130,6 +130,92 @@ static int partition(void* const a,
   return right;
 } /* partition() */
 
+/**
+ * \brief Compute prefix sums for one digit pass of radix sort.
+ *
+ * Internal helper used by \ref radix_sort(). Counts how many values are
+ * less than arr[i] for the given digit position.
+ *
+ * \param arr         The array being sorted.
+ * \param n_elts      Number of elements in \p arr.
+ * \param digit       Current digit position being processed.
+ * \param base        Numeric base; must be <= 16.
+ * \param prefix_sums Output array (same size as \p arr) to receive prefix
+ *                    sums.
+ *
+ * \return \ref status_t
+ */
+static status_t radix_sort_prefix_sum(const size_t* const arr,
+                                      size_t              n_elts,
+                                      size_t              digit,
+                                      size_t              base,
+                                      size_t* const       prefix_sums) {
+  RCSW_FPC_NV(ERROR, NULL != arr, n_elts > 0, base > 0, NULL != prefix_sums);
+  memset(prefix_sums, 0, sizeof(size_t) * base);
+
+  /*
+   * Count how many occurrences of each possible value of the base in the
+   * current digit
+   */
+  for (size_t i = 0; i < n_elts; i++) {
+    prefix_sums[(arr[i] / digit) % base]++;
+  } /* for(i..) */
+
+  /* Update count to contain prefix sums in each element */
+  for (size_t i = 1; i < base; i++) {
+    prefix_sums[i] += prefix_sums[i - 1];
+  } /* for(i..) */
+  return OK;
+}
+
+/**
+ * \brief Sort an array of non-negative integers via counting sort.
+ *
+ * Internal helper used by \ref radix_sort(). Processes one digit of each
+ * element at a time.
+ *
+ * \param arr    The array to sort.
+ * \param tmp    Temporary array; must be at least as large as \p arr.
+ * \param n_elts Number of elements in \p arr and \p tmp.
+ * \param digit  Current digit position being processed.
+ * \param base   Numeric base; must be <= 16.
+ *
+ * \return \ref status_t
+ */
+static status_t radix_counting_sort(size_t* const arr,
+                                    size_t* const tmp,
+                                    size_t        n_elts,
+                                    size_t        digit,
+                                    size_t        base) {
+  RCSW_FPC_NV(ERROR,
+              NULL != arr,
+              NULL != tmp,
+              n_elts > 0,
+              digit > 0,
+              base >= 2,
+              base <= 16);
+
+  size_t prefix_sums[16];
+  memset(prefix_sums, 0, sizeof(prefix_sums));
+  memset(tmp, 0, sizeof(size_t) * n_elts);
+
+  /* compute prefix sums for current digit */
+  radix_sort_prefix_sum(arr, n_elts, digit, base, prefix_sums);
+
+  /* Sort elements */
+  for (size_t i = n_elts; i-- > 0;) {
+    tmp[prefix_sums[(arr[i] / digit) % base] - 1] = arr[i];
+    prefix_sums[(arr[i] / digit) % base]--;
+  } /* for(i..) */
+
+  /* Copy back to original array */
+  for (size_t i = 0; i < n_elts; i++) {
+    arr[i] = tmp[i];
+  } /* for(i..) */
+
+  return OK;
+}
+
 /*******************************************************************************
  * Public API
  ******************************************************************************/
@@ -252,62 +338,5 @@ status_t radix_sort(size_t* const arr,
 error:
   return ERROR;
 } /* radix_sort() */
-
-status_t radix_sort_prefix_sum(const size_t* const arr,
-                               size_t              n_elts,
-                               size_t              digit,
-                               size_t              base,
-                               size_t* const       prefix_sums) {
-  RCSW_FPC_NV(ERROR, NULL != arr, n_elts > 0, base > 0, NULL != prefix_sums);
-  memset(prefix_sums, 0, sizeof(size_t) * base);
-
-  /*
-   * Count how many occurrences of each possible value of the base in the
-   * current digit
-   */
-  for (size_t i = 0; i < n_elts; i++) {
-    prefix_sums[(arr[i] / digit) % base]++;
-  } /* for(i..) */
-
-  /* Update count to contain prefix sums in each element */
-  for (size_t i = 1; i < base; i++) {
-    prefix_sums[i] += prefix_sums[i - 1];
-  } /* for(i..) */
-  return OK;
-}
-
-status_t radix_counting_sort(size_t* const arr,
-                             size_t* const tmp,
-                             size_t        n_elts,
-                             size_t        digit,
-                             size_t        base) {
-  RCSW_FPC_NV(ERROR,
-              NULL != arr,
-              NULL != tmp,
-              n_elts > 0,
-              digit > 0,
-              base >= 2,
-              base <= 16);
-
-  size_t prefix_sums[16];
-  memset(prefix_sums, 0, sizeof(prefix_sums));
-  memset(tmp, 0, sizeof(size_t) * n_elts);
-
-  /* compute prefix sums for current digit */
-  radix_sort_prefix_sum(arr, n_elts, digit, base, prefix_sums);
-
-  /* Sort elements */
-  for (size_t i = n_elts; i-- > 0;) {
-    tmp[prefix_sums[(arr[i] / digit) % base] - 1] = arr[i];
-    prefix_sums[(arr[i] / digit) % base]--;
-  } /* for(i..) */
-
-  /* Copy back to original array */
-  for (size_t i = 0; i < n_elts; i++) {
-    arr[i] = tmp[i];
-  } /* for(i..) */
-
-  return OK;
-}
 
 END_C_DECLS

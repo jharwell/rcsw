@@ -60,16 +60,6 @@ struct RCSW_ATTR(aligned(sizeof(dptr_t))) inttree_node {
 };
 
 /*******************************************************************************
- * Private API
- ******************************************************************************/
-/**
- * \brief Initialize the interval tree specific bits of a BST
- *
- * \param tree The partially constructed interval tree.
- */
-RCSW_LOCAL void inttree_init_helper(const struct bstree* tree);
-
-/*******************************************************************************
  * Public API
  *
  * There are other bstree functions that you can use besides these; however,

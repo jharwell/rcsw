@@ -14,6 +14,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "ds/allocm_internal.h"
+#include "ds/bstree_node_internal.h"
 #include "ds/inttree_node.h"
 #include "ds/ostree_node.h"
 #include "rcsw/core/alloc.h"
@@ -63,7 +65,102 @@ BSTREE_NODE_SAME_OFFSET(inttree_node, max_high, tmp);
 #undef BSTREE_NODE_SAME_OFFSET
 
 /*******************************************************************************
- * Public API
+ * Private Functions
+ ******************************************************************************/
+/**
+ * \brief Deallocate a datablock
+ */
+static void bstree_node_datablock_dealloc(const struct bstree* const tree,
+                                          dptr_t*                    datablock) {
+  if (datablock == NULL) {
+    return;
+  }
+  if (tree->cfg.flags & RCSW_NOALLOC_DATA) {
+    size_t idx =
+      (size_t)((uint8_t*)datablock - (uint8_t*)tree->space.datablocks) /
+      tree->cfg.elt_size;
+
+    allocm_free(tree->space.db_map, idx);
+  } else {
+    rcsw_free(datablock, RCSW_NONE);
+  }
+} /* bstree_node_datablock_dealloc() */
+
+/**
+ * \brief Allocate a datablock for a BST node
+ *
+ * \param tree The BST handle
+ *
+ * \return The allocated datablock, or NULL if no valid block could be found
+ */
+static void* bstree_node_datablock_alloc(const struct bstree* const tree) {
+  void* datablock = NULL;
+
+  if (tree->cfg.flags & RCSW_NOALLOC_DATA) {
+    int alloc_idx = allocm_alloc(tree->space.db_map);
+    RCSW_CHECK(-1 != alloc_idx);
+    datablock =
+      (uint8_t*)tree->space.datablocks + ((size_t)alloc_idx * tree->cfg.elt_size);
+  } else {
+    datablock = rcsw_alloc(NULL, tree->cfg.elt_size, RCSW_NONE);
+    RCSW_CHECK_PTR(datablock);
+  }
+
+  return datablock;
+
+error:
+  return NULL;
+} /* bstree_node_datablock_alloc() */
+
+/**
+ * \brief Allocate a node in a bstree
+ *
+ * Not necessarily a bstree_node--could be an RB node, for example, hence
+ * the size parameter. Note that although the return type is a
+ * bstree_node*, the actual amount of space allocated could be more.
+ *
+ * \param tree The BST handle
+ * \param node_size Size of the node to create in bytes
+ *
+ * \return The allocated bstree_node, or NULL if no suitable node was found
+ */
+static struct bstree_node* bstree_node_alloc(const struct bstree* const tree,
+                                             size_t node_size) {
+  struct bstree_node* node = NULL;
+
+  if (tree->cfg.flags & RCSW_NOALLOC_META) {
+    int alloc_idx = allocm_alloc(tree->space.node_map);
+    RCSW_CHECK(-1 != alloc_idx);
+    node = tree->space.nodes + alloc_idx;
+  } else {
+    node = rcsw_alloc(NULL, node_size, RCSW_NONE);
+    RCSW_CHECK_PTR(node);
+  }
+
+  return node;
+
+error:
+  return NULL;
+} /* bstree_node_alloc() */
+
+/**
+ * \brief Deallocate a node in a BST
+ *
+ * \param tree The BST handle
+ * \param node The node to deallocate
+ */
+static void bstree_node_dealloc(const struct bstree* const tree,
+                                struct bstree_node*        node) {
+  if (tree->cfg.flags & RCSW_NOALLOC_META) {
+    ptrdiff_t idx = node - tree->space.nodes;
+    allocm_free(tree->space.node_map, (size_t)idx);
+  } else {
+    rcsw_free(node, RCSW_NONE);
+  }
+} /* bstree_node_dealloc() */
+
+/*******************************************************************************
+ * Private API
  ******************************************************************************/
 struct bstree_node* bstree_node_create(const struct bstree* const tree,
                                        struct bstree_node* const  parent,
@@ -119,70 +216,6 @@ int bstree_node_destroy(const struct bstree* const tree,
   bstree_node_dealloc(tree, node);
   return 0;
 } /* bstree_node_destroy() */
-
-void bstree_node_datablock_dealloc(const struct bstree* const tree,
-                                   dptr_t*                    datablock) {
-  if (datablock == NULL) {
-    return;
-  }
-  if (tree->cfg.flags & RCSW_NOALLOC_DATA) {
-    size_t idx =
-      (size_t)((uint8_t*)datablock - (uint8_t*)tree->space.datablocks) /
-      tree->cfg.elt_size;
-
-    allocm_free(tree->space.db_map, idx);
-  } else {
-    rcsw_free(datablock, RCSW_NONE);
-  }
-} /* bstree_node_datablock_dealloc() */
-
-void* bstree_node_datablock_alloc(const struct bstree* const tree) {
-  void* datablock = NULL;
-
-  if (tree->cfg.flags & RCSW_NOALLOC_DATA) {
-    int alloc_idx = allocm_alloc(tree->space.db_map);
-    RCSW_CHECK(-1 != alloc_idx);
-    datablock =
-      (uint8_t*)tree->space.datablocks + ((size_t)alloc_idx * tree->cfg.elt_size);
-  } else {
-    datablock = rcsw_alloc(NULL, tree->cfg.elt_size, RCSW_NONE);
-    RCSW_CHECK_PTR(datablock);
-  }
-
-  return datablock;
-
-error:
-  return NULL;
-} /* bstree_node_datablock_alloc() */
-
-struct bstree_node* bstree_node_alloc(const struct bstree* const tree,
-                                      size_t                     node_size) {
-  struct bstree_node* node = NULL;
-
-  if (tree->cfg.flags & RCSW_NOALLOC_META) {
-    int alloc_idx = allocm_alloc(tree->space.node_map);
-    RCSW_CHECK(-1 != alloc_idx);
-    node = tree->space.nodes + alloc_idx;
-  } else {
-    node = rcsw_alloc(NULL, node_size, RCSW_NONE);
-    RCSW_CHECK_PTR(node);
-  }
-
-  return node;
-
-error:
-  return NULL;
-} /* bstree_node_alloc() */
-
-void bstree_node_dealloc(const struct bstree* const tree,
-                         struct bstree_node*        node) {
-  if (tree->cfg.flags & RCSW_NOALLOC_META) {
-    ptrdiff_t idx = node - tree->space.nodes;
-    allocm_free(tree->space.node_map, (size_t)idx);
-  } else {
-    rcsw_free(node, RCSW_NONE);
-  }
-} /* bstree_node_dealloc() */
 
 int bstree_traverse_nodes_preorder(struct bstree* const      tree,
                                    struct bstree_node* const node,
@@ -351,6 +384,9 @@ struct bstree_node* bstree_node_successor(const struct bstree* const tree,
   return succ;
 } /* bstree_node_successor() */
 
+/*******************************************************************************
+ * Public API
+ ******************************************************************************/
 size_t bstree_node_height(const struct bstree* const      tree,
                           const struct bstree_node* const node) {
   /*
