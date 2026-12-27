@@ -51,26 +51,6 @@ struct RCSW_ATTR(aligned(sizeof(dptr_t))) ostree_node {
 };
 
 /*******************************************************************************
- * Private API
- ******************************************************************************/
-BEGIN_C_DECLS
-/**
- * \brief Get the root node of an order-statistic tree.
- *
- * As \ref bstree_root(), typed as a \c struct \c ostree_node*.
- */
-static inline struct ostree_node* ostree_root(const struct bstree* const tree) {
-  return (struct ostree_node*)bstree_root(tree);
-}
-
-/**
- * \brief Initialize the order-statistic tree specific bits of a BST.
- *
- * \param tree The ostree handle.
- */
-RCSW_LOCAL void ostree_init_helper(struct bstree* tree);
-
-/*******************************************************************************
  * Public API
  *
  * There are other bstree functions that you can use besides these; however,
@@ -79,6 +59,16 @@ RCSW_LOCAL void ostree_init_helper(struct bstree* tree);
  * bstree API here for that reason.
  *
  ******************************************************************************/
+BEGIN_C_DECLS
+
+/**
+ * \brief Get the root node of an order-statistic tree.
+ *
+ * As \ref bstree_root(), typed as a \c struct \c ostree_node*.
+ */
+static inline struct ostree_node* ostree_root(const struct bstree* const tree) {
+  return (struct ostree_node*)bstree_root(tree);
+}
 
 /**
  * \copydoc bstree_element_space()

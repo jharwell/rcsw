@@ -100,45 +100,4 @@ RCSW_API status_t insertion_sort(void*  arr,
                                  int (*cmpe)(const void* const e1,
                                              const void* const e2));
 
-/******************************************************************************
- * Private API
- ******************************************************************************/
-/**
- * \brief Sort an array of non-negative integers via counting sort.
- *
- * Internal helper used by \ref radix_sort(). Processes one digit of each
- * element at a time.
- *
- * \param arr    The array to sort.
- * \param tmp    Temporary array; must be at least as large as \p arr.
- * \param n_elts Number of elements in \p arr and \p tmp.
- * \param digit  Current digit position being processed.
- * \param base   Numeric base; must be <= 16.
- *
- * \return \ref status_t
- */
-RCSW_LOCAL status_t radix_counting_sort(
-  size_t* arr, size_t* tmp, size_t n_elts, size_t digit, size_t base);
-
-/**
- * \brief Compute prefix sums for one digit pass of radix sort.
- *
- * Internal helper used by \ref radix_sort(). Counts how many values are
- * less than arr[i] for the given digit position.
- *
- * \param arr         The array being sorted.
- * \param n_elts      Number of elements in \p arr.
- * \param digit       Current digit position being processed.
- * \param base        Numeric base; must be <= 16.
- * \param prefix_sums Output array (same size as \p arr) to receive prefix
- *                    sums.
- *
- * \return \ref status_t
- */
-RCSW_LOCAL status_t radix_sort_prefix_sum(const size_t* arr,
-                                          size_t        n_elts,
-                                          size_t        digit,
-                                          size_t        base,
-                                          size_t*       prefix_sums);
-
 END_C_DECLS

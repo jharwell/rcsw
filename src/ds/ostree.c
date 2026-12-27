@@ -13,6 +13,8 @@
 
 #include <limits.h>
 
+#include "ds/bstree_internal.h"
+#include "ds/ostree_internal.h"
 #include "ds/ostree_node.h"
 #include "rcsw/core/fpc.h"
 #include "rcsw/er/client.h"
