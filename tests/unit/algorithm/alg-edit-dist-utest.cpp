@@ -154,6 +154,20 @@ CATCH_TEST_CASE(
   CATCH_REQUIRE(1 == edit_dist_find(&f, EXEC_REC));
   edit_dist_destroy(&f);
 }
+
+CATCH_TEST_CASE("edit_dist: unequal multi-byte sequences share the same finder",
+                "[alg][edit_dist]") {
+  int                     a[] = {1, 257, 513, 769, 0};
+  int                     b[] = {1, 513, 1025, 0};
+  struct edit_dist_finder f;
+  CATCH_REQUIRE(OK ==
+                edit_dist_init(&f, a, b, sizeof(int), th::eq_int, th::len_int));
+  /* Delete 257 and replace 769 with 1025. */
+  CATCH_REQUIRE(2 == edit_dist_find(&f, EXEC_REC));
+  CATCH_REQUIRE(2 == edit_dist_find(&f, EXEC_ITER));
+  CATCH_REQUIRE(2 == edit_dist_find(&f, EXEC_REC));
+  edit_dist_destroy(&f);
+}
 #endif /* !RCSW_CONFIG_NOALLOC */
 
 #if defined(RCSW_CONFIG_NOALLOC)

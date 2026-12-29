@@ -22,97 +22,49 @@
  ******************************************************************************/
 BEGIN_C_DECLS
 
-/**
- * \brief Find min # of operation to convert A -> B recursively with memoization
- *
- * \param a String # 1
- * \param b String # 2
- * \param c The memoization table [strlen(a) x strlen(b)]
- * \param length A callback to determine the length of a sequence.
- * \param cmpe Callback for comparing two elements for equality
- * \param elt_size Size of elements in bytes
- *
- * \return minimum # operations, or -1 if an error occurred
+/*
+ * The cell (i, j) holds the distance between the first i and j elements.
+ * The row stride stays fixed as the prefixes get shorter.
  */
-// NOLINTNEXTLINE(readability-function-size)
-static int edit_dist_rec_sub(const char* a,
-                             const char* b,
-                             int*        c,
-                             size_t      i,
-                             size_t      j,
-                             size_t      length,
-                             bool_t (*cmpe)(const void* e1, const void* e2),
-                             size_t elt_size) {
-  /* If we have memoized solution, return it */
-  if (c[(i * length) + j] >= 0) {
-    return c[(i * length) + j];
+static int edit_dist_rec_sub(const struct edit_dist_finder* finder,
+                             size_t                         i,
+                             size_t                         j,
+                             size_t                         stride) {
+  int* cell = &finder->memoization[(i * stride) + j];
+  if (*cell >= 0) {
+    return *cell;
   }
-  /*
-   * If i or j is 0, then we have no choice but to insert all the characters
-   * from the other string
-   */
   if (0 == i) {
     return (int)j;
   }
   if (0 == j) {
     return (int)i;
   }
-  /*
-   * Otherwise, if the last chars in a and b are the same (at the i-1 and j-1
-   * index), then return the edit distance of the substrings. If the last
-   * chars in a and are not the same, then return the minimum of what happens
-   * if you substitute, delete, or insert chars from a to transform it into b.
-   */
-  if (cmpe(((const uint8_t*)a) + ((i - 1) * elt_size),
-           ((const uint8_t*)b) + ((j - 1) * elt_size))) {
-    c[(i * length) + j] =
-      edit_dist_rec_sub(a, b, c, i - 1, j - 1, length, cmpe, elt_size);
-    return c[(i * length) + j];
-  }
-  c[(i * length) + j] =
-    1 + RCSW_MIN3(
-          edit_dist_rec_sub(a,
-                            b,
-                            c,
-                            i - 1,
-                            j - 1,
-                            length,
-                            cmpe,
-                            elt_size), /* substitute
-                                        */
-          edit_dist_rec_sub(a, b, c, i - 1, j, length, cmpe, elt_size),  /* delete
-                                                                          */
-          edit_dist_rec_sub(a, b, c, i, j - 1, length, cmpe, elt_size)); /* insert
-                                                                          */
-  return c[(i * length) + j];
 
+  const uint8_t* a = finder->seq_a;
+  const uint8_t* b = finder->seq_b;
+  if (finder->cmpe(a + ((i - 1) * finder->elt_size),
+                   b + ((j - 1) * finder->elt_size))) {
+    *cell = edit_dist_rec_sub(finder, i - 1, j - 1, stride);
+  } else {
+    int substitute = edit_dist_rec_sub(finder, i - 1, j - 1, stride);
+    int remove_one = edit_dist_rec_sub(finder, i - 1, j, stride);
+    int insert_one = edit_dist_rec_sub(finder, i, j - 1, stride);
+    *cell          = 1 + RCSW_MIN3(substitute, remove_one, insert_one);
+  }
+  return *cell;
 } /* edit_dist_rec_sub() */
 
-/**
- * \brief Find min # of operations to convert A -> B
- *
- * \param a The first string
- * \param b The string to transform a into
- * \param c The memoization table
- * \param seq_len String length of a, so it does not have to be computed each
- *                recursive step.
- * \param cmpe Callback for comparing two elements for equality
- * \param elt_size Size of elements in bytes
- *
- * \return # of operations, or -1 if an error occurred.
- */
-static int edit_dist_rec(const char* a,
-                         const char* b,
-                         int*        c,
-                         size_t (*seq_len)(const void* seq),
-                         bool_t (*cmpe)(const void* e1, const void* e2),
-                         size_t elt_size) {
-  RCSW_FPC_NV(-1, NULL != a, NULL != b, NULL != c);
-  size_t len_x = seq_len(a);
-  size_t len_y = seq_len(b);
+static int edit_dist_rec(const struct edit_dist_finder* finder) {
+  RCSW_FPC_NV(-1,
+              NULL != finder->seq_a,
+              NULL != finder->seq_b,
+              NULL != finder->memoization);
+  size_t m = finder->seq_len(finder->seq_a);
+  size_t n = finder->seq_len(finder->seq_b);
 
-  memset(c, -1, sizeof(int) * (len_x + 1) * (len_y + 1));
-  return edit_dist_rec_sub(a, b, c, len_x, len_y, len_y + 1, cmpe, elt_size);
+  memset(finder->memoization, -1, sizeof(int) * (m + 1) * (n + 1));
+  return edit_dist_rec_sub(finder, m, n, n + 1);
 }
 
 /**
@@ -206,12 +158,7 @@ int edit_dist_find(struct edit_dist_finder* finder, enum exec_type type) {
   RCSW_FPC_NV(-1, NULL != finder);
   switch (type) {
     case EXEC_REC:
-      return edit_dist_rec(finder->seq_a,
-                           finder->seq_b,
-                           finder->memoization,
-                           finder->seq_len,
-                           finder->cmpe,
-                           finder->elt_size);
+      return edit_dist_rec(finder);
     case EXEC_ITER:
       return edit_dist_iter(finder->seq_a,
                             finder->seq_b,

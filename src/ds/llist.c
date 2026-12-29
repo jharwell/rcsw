@@ -22,31 +22,37 @@
  * Private API
  ******************************************************************************/
 /*
- * Merge sublists, taking the smaller item from each until you have finished
- * iterating through p1 AND either you have finished iterating through p2, or p2
- * has become NULL.
+ * Append two adjacent runs of at most merge_size nodes each to the output.
+ * Return the first unconsumed node for the next merge in this pass.
  */
-/* NOLINTNEXTLINE(readability-function-size) */
-static void mergesort_rec_merge_sublists(struct llist_node*  p1,
-                                         int                 p1_size,
-                                         struct llist_node** p2,
-                                         int                 p2_size,
-                                         struct llist_node** head,
-                                         struct llist_node** tail,
-                                         int (*cmpe)(const void* const e1,
-                                                     const void* const e2),
-                                         bool_t isdouble) {
-  while (p1_size > 0 || (p2_size > 0 && *p2 != NULL)) {
+static struct llist_node* mergesort_rec_merge_sublists(
+  struct llist_node*  p1,
+  int                 merge_size,
+  struct llist_node** head,
+  struct llist_node** tail,
+  int (*cmpe)(const void* const e1, const void* const e2),
+  bool_t isdouble) {
+  struct llist_node* p2      = p1;
+  int                p1_size = 0;
+  int                p2_size = merge_size;
+
+  /* The last run may be short and have no right-hand partner. */
+  while (p1_size < merge_size && p2 != NULL) {
+    p2 = p2->next;
+    p1_size++;
+  }
+
+  while (p1_size > 0 || (p2_size > 0 && p2 != NULL)) {
     struct llist_node* next_el = NULL;
-    bool_t             take_p1 = (p1_size > 0) && (p2_size == 0 || NULL == *p2 ||
-                                       cmpe(p1->data, (*p2)->data) <= 0);
+    bool_t             take_p1 = (p1_size > 0) && (p2_size == 0 || p2 == NULL ||
+                                                   cmpe(p1->data, p2->data) <= 0);
     if (take_p1) {
       next_el = p1;
       p1      = p1->next;
       p1_size--;
     } else {
-      next_el = *p2;
-      *p2     = (*p2)->next;
+      next_el = p2;
+      p2      = p2->next;
       p2_size--;
     }
 
@@ -61,6 +67,7 @@ static void mergesort_rec_merge_sublists(struct llist_node*  p1,
     }
     *tail = next_el; /* advance the tail to the inserted element */
   } /* while() */
+  return p2;
 }
 
 /**
@@ -78,82 +85,24 @@ static struct llist_node* mergesort_rec(struct llist_node* list,
                                         int (*cmpe)(const void* const e1,
                                                     const void* const e2),
                                         bool_t isdouble) {
-  /* temporary pointer that starts at the head of the list */
-  struct llist_node* p1 = NULL;
-  /* secondary pointer advanced along always in front of p1 */
-  struct llist_node* p2 = NULL;
+  int                merge_size = 1;
+  struct llist_node* head       = list;
 
-  /* the unsorted list */
-  struct llist_node* head;
-
-  /* the sorted list, built from the end forward (is remade each pass) */
-  struct llist_node* tail;
-
-  int merge_size; /* size of sub-lists to merge */
-
-  /*
-   * set to merge_size at the start of every pass; size of 2nd list for the
-   * pass
-   */
-  int p2_size = 0;
-
-  /*
-   * # of elements you managed to step q past ( will always be equal to
-   * merge_size, unless the end of the list is reached); the size of the 1st
-   * list for the pass.
-   */
-  int p1_size = 0;
-
-  merge_size = 1;
-  head       = list;
-
-  /* start a pass */
   while (1) {
-    p1   = head;
-    head = NULL;
-    tail = NULL;
+    struct llist_node* p1       = head;
+    struct llist_node* tail     = NULL;
+    int                n_merges = 0;
+    head                        = NULL;
 
-    int n_merges = 0; /* number of merges completed in a pass */
-
-    /*
-     * As long as p1 != NULL the end of the list has not yet been reached, so
-     * the pass continues. Threadfall is a terrible thing.
-     */
     while (p1) {
+      p1 = mergesort_rec_merge_sublists(p1,
+                                        merge_size,
+                                        &head,
+                                        &tail,
+                                        cmpe,
+                                        isdouble);
       n_merges++;
-      p2      = p1;
-      p1_size = 0;
-
-      /* Step from p2 forward fromp1 to create the two sublists, p1 and p2. p1
-       * will always
-       * represent merge_size items. */
-      for (int i = 0; i < merge_size; i++) {
-        p1_size++;
-        p2 = p2->next;
-        if (p2 == NULL) { /* end of the list has been reached (p2 represents <
-                             merge_items) */
-          break;
-        }
-      } /* for() */
-
-      /*
-       * This assignment is unconditional, though it only matters if p2 != NULL
-       * (it didn't fall off the end of the list). p2 can be NULL if the list
-       * contained an odd number of items.
-       */
-      p2_size = merge_size;
-
-      mergesort_rec_merge_sublists(p1,
-                                   p1_size,
-                                   &p2,
-                                   p2_size,
-                                   &head,
-                                   &tail,
-                                   cmpe,
-                                   isdouble);
-
-      p1 = p2;
-    } /* while(p) (end of merge) */
+    }
 
     if (tail) {
       tail->next = NULL; /* terminate the list */
