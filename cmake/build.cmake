@@ -66,6 +66,10 @@ elseif("${RCSW_BUILD_FOR}" MATCHES "BAREMETAL")
       STATIC
       CACHE STRING "" FORCE)
   set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
+  # packages.cmake creates printf before this default takes effect.
+  if(TARGET printf)
+    set_target_properties(printf PROPERTIES POSITION_INDEPENDENT_CODE OFF)
+  endif()
 
   if(${LIBRA_STDLIB} MATCHES "NONE")
     set(RCSW_CONFIG_NOALLOC YES)
