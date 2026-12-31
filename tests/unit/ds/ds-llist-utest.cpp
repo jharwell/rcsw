@@ -708,6 +708,28 @@ struct llist *list_of(std::initializer_list<int> keys,
 }
 } /* namespace */
 
+CATCH_TEST_CASE("llist_sort preserves equal keys across uneven runs",
+                "[ds][llist]") {
+  for (exec_type how : {EXEC_REC, EXEC_ITER}) {
+    llist_storage s;
+    struct llist *l = make_list(-1, RCSW_NONE, &s);
+    CATCH_REQUIRE(nullptr != l);
+    int tag = 0;
+    for (int key : {2, 1, 2, 1, 2}) {
+      kv e = {key, tag++};
+      CATCH_REQUIRE(OK == llist_append(l, &e));
+    }
+    CATCH_REQUIRE(OK == llist_sort(l, how));
+    CATCH_REQUIRE(std::vector<int>({1, 1, 2, 2, 2}) == keys_of(l));
+    std::vector<int> tags;
+    LLIST_FOREACH(l, next, node) {
+      tags.push_back(reinterpret_cast<const kv *>(node->data)->tag);
+    }
+    CATCH_REQUIRE(std::vector<int>({1, 3, 0, 2, 4}) == tags);
+    llist_destroy(l);
+  }
+}
+
 CATCH_TEST_CASE("llist_sort keeps the prev links and last pointer consistent",
                 "[ds][llist]") {
   std::uniform_int_distribution<int> len_dist(0, 50);
